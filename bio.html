@@ -220,6 +220,24 @@ h1 {
         min-height: 61px;
     }
 }
+
+/* YouTube button: same dimensions and structure as the existing social buttons */
+.youtube .icon {
+    color: #ff0033;
+    border: 1px solid rgba(255, 0, 51, 0.38);
+}
+
+.youtube .icon svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+}
+
+.youtube[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.68;
+}
+
 </style>
 </head>
 
@@ -240,7 +258,7 @@ h1 {
     <div class="links">
 
         <!-- Ô 1: WEBSITE -->
-        <a href="https://phucpc1309.github.io/PHUCPC913/" class="link website" target="_blank">
+        <a href="https://phucpc1309.github.io/PHUCPC913/" class="link website" target="_blank" rel="noopener noreferrer">
             <div class="icon">🌐</div>
 
             <div class="text">
@@ -251,7 +269,7 @@ h1 {
 
 
         <!-- Ô 2: ZALO -->
-        <a href="https://zalo.me/0368075650" class="link zalo" target="_blank">
+        <a href="https://zalo.me/0368075650" class="link zalo" target="_blank" rel="noopener noreferrer">
             <div class="icon">💬</div>
 
             <div class="text">
@@ -262,12 +280,29 @@ h1 {
 
 
         <!-- Ô 3: FACEBOOK -->
-        <a href="https://www.facebook.com/share/17UY57QemU/" class="link facebook" target="_blank">
+        <a href="https://www.facebook.com/share/17UY57QemU/" class="link facebook" target="_blank" rel="noopener noreferrer">
             <div class="icon">📘</div>
 
             <div class="text">
                 <strong>Facebook</strong>
                 <span>Theo dõi mình trên Facebook</span>
+            </div>
+        </a>
+
+
+        <!-- Ô 4: YOUTUBE - dùng đúng cấu trúc và class .link/.icon/.text như 3 nút hiện có -->
+        <a id="youtube-link" class="link youtube" target="_blank"
+           rel="noopener noreferrer" aria-disabled="true" tabindex="-1"
+           title="Chưa cấu hình đường dẫn kênh YouTube">
+            <div class="icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" role="img" aria-label="YouTube">
+                    <path fill="#FF0033" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8Z"/>
+                    <path fill="#FFFFFF" d="m9.6 15.8 6.3-3.8-6.3-3.8v7.6Z"/>
+                </svg>
+            </div>
+            <div class="text">
+                <strong>YouTube</strong>
+                <span>My YouTube Channel</span>
             </div>
         </a>
 
@@ -278,6 +313,44 @@ h1 {
     </div>
 
 </div>
+
+
+<script>
+/*
+ * DÁN LINK KÊNH YOUTUBE THẬT VÀO ĐÂY.
+ * Ví dụ định dạng: https://www.youtube.com/@TenKenh
+ * Để trống thì nút vẫn hiển thị đúng kiểu nhưng không dẫn tới một trang giả.
+ */
+const YOUTUBE_CHANNEL_URL = "https://youtube.com/@ngphuc_139?si=QoXEdKdFohaM-2xb";
+
+(() => {
+    const youtubeLink = document.getElementById("youtube-link");
+    if (!youtubeLink) return;
+
+    const isValidYouTubeChannelUrl = (value) => {
+        try {
+            const url = new URL(value);
+            const validHost = ["youtube.com", "www.youtube.com", "m.youtube.com"].includes(url.hostname);
+            const validPath = /^\/(?:@[^/]+|channel\/UC[\w-]+|c\/[^/]+|user\/[^/]+)/.test(url.pathname);
+            return url.protocol === "https:" && validHost && validPath;
+        } catch {
+            return false;
+        }
+    };
+
+    if (isValidYouTubeChannelUrl(YOUTUBE_CHANNEL_URL)) {
+        youtubeLink.href = YOUTUBE_CHANNEL_URL;
+        youtubeLink.removeAttribute("aria-disabled");
+        youtubeLink.removeAttribute("tabindex");
+        youtubeLink.title = "Mở kênh YouTube của PHUC PC";
+    } else {
+        youtubeLink.removeAttribute("href");
+        youtubeLink.setAttribute("aria-disabled", "true");
+        youtubeLink.setAttribute("tabindex", "-1");
+        youtubeLink.title = "Hãy thêm link kênh YouTube vào biến YOUTUBE_CHANNEL_URL";
+    }
+})();
+</script>
 
 </body>
 </html>
