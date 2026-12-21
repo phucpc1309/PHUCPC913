@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Quản lý cấu hình PHUC PC</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:900px;margin:auto;padding:16px;background:#fff;color:#171717}
+input,select,button{font:inherit;padding:8px;border:1px solid #999;border-radius:4px;box-sizing:border-box}
+button{cursor:pointer}.primary{background:#c5161d;color:#fff;border-color:#c5161d}
+fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:12px 0;border:1px solid #ccc}
+label{display:grid;gap:3px;font-size:13px}.sale{font-size:20px;border:2px solid #c5161d;padding:12px;margin:12px 0}
+</style></head><body>
+<h1>Quản lý cấu hình PHUC PC</h1>
+<div id="login"><input id="email" type="email" placeholder="Email"> <input id="pass" type="password" placeholder="Mật khẩu"> <button class="primary" id="in">Đăng nhập</button></div>
+<div id="app" hidden>
+<select id="list"></select> <button id="out">Đăng xuất</button>
+<fieldset><label>Tên cấu hình<input id="name"></label><label>Danh mục<select id="cat"><option value="chinh-dao">PC Chính Đạo</option><option value="ta-dao">PC Tà Đạo</option><option value="x99">PC X99</option></select></label><label>Link Shopee trọn bộ<input id="url" type="url"></label><label>Công khai<input id="pub" type="checkbox"></label></fieldset>
+<label class="sale">Giá bán trọn bộ (₫), bạn tự nhập<input id="sale" class="money" inputmode="numeric"></label>
+<div id="parts"></div><button id="add">Thêm linh kiện</button>
+<p id="sum"></p><button class="primary" id="save">Lưu cấu hình</button></div>
+<p id="msg" role="status"></p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script><script src="js/admin.js"></script>
+</body></html>
