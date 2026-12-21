@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080808">
-  <meta name="description" content="PHUC PC — Đa dạng lối chơi. Xem cấu hình PC, so sánh và tham khảo FPS.">
+  <meta name="description" content="PHUC PC — Xem cấu hình máy tính, tìm kiếm CPU, mainboard, VGA và linh kiện.">
   <title>PHUC PC — Đa dạng lối chơi</title>
   <link rel="icon" type="image/jpeg" href="images/phucpc-cat-logo.jpg">
   <!-- Be Vietnam Pro preserves the existing geometric sans-serif look and includes full Vietnamese glyph coverage. -->
@@ -43,26 +43,42 @@
     <section class="page home-page" id="homePage" data-page="home">
       <div class="home-shell">
         <h1>CHỌN LỐI CHƠI<br><span>CHO BẠN</span></h1>
+        <p class="home-intro">Chọn danh mục PC hoặc tìm cấu hình theo linh kiện bạn cần.</p>
+        <div class="hardware-search" role="search" aria-label="Tìm cấu hình theo linh kiện">
+          <span class="hardware-search-icon" aria-hidden="true">⌕</span>
+          <label class="sr-only" for="homeBuildSearch">Tìm CPU, mainboard, VGA hoặc linh kiện</label>
+          <input id="homeBuildSearch" type="search" placeholder="Tìm CPU, MAIN, VGA hoặc linh kiện..." autocomplete="off">
+          <label class="sr-only" for="homeSearchType">Loại linh kiện muốn tìm</label>
+          <select id="homeSearchType" aria-label="Loại linh kiện"><option value="all">Tất cả</option><option value="CPU">CPU</option><option value="MAIN">MAIN</option><option value="VGA">VGA</option></select>
+          <button type="button" id="homeSearchClear" aria-label="Xóa tìm kiếm">×</button>
+        </div>
+        <section class="search-results-panel" id="homeSearchResults" hidden aria-live="polite">
+          <div class="search-results-heading"><strong id="homeSearchCount">Kết quả tìm kiếm</strong><button type="button" class="text-reset" id="homeSearchHide">Ẩn kết quả</button></div>
+          <div class="build-grid search-results-grid" id="homeSearchGrid"></div>
+          <p class="empty-state" id="homeSearchEmpty" hidden>Không tìm thấy cấu hình phù hợp với linh kiện này.</p>
+        </section>
         <div class="category-grid">
           <article class="category-card category-card-one">
             <div class="category-image-wrap">
-              <img class="category-image" src="images/home-pc-chinh-dao.webp" alt="Ảnh đầy đủ PC Chính Đạo với bộ máy tính trắng và ánh sáng đỏ" width="597" height="704" fetchpriority="high" decoding="async">
+              <img class="category-image" src="images/home-pc-chinh-dao.webp" alt="PC Chính Đạo – bộ máy tính trắng với ánh sáng đỏ" width="597" height="704" fetchpriority="high" decoding="async">
             </div>
             <div class="category-content"><h2>PC CHÍNH ĐẠO</h2><button type="button" class="primary-btn" data-category="chinh-dao">XEM CẤU HÌNH <span>↗</span></button></div>
           </article>
           <article class="category-card category-card-two">
             <div class="category-image-wrap">
-              <img class="category-image" src="images/home-pc-ta-dao.webp" alt="Ảnh đầy đủ PC Tà Đạo với bộ máy tính đen và ánh sáng đỏ" width="597" height="704" loading="lazy" decoding="async">
+              <img class="category-image" src="images/home-pc-ta-dao.webp" alt="PC Tà Đạo – bộ máy tính đen với ánh sáng đỏ" width="597" height="704" loading="lazy" decoding="async">
             </div>
             <div class="category-content"><h2>PC TÀ ĐẠO</h2><button type="button" class="primary-btn" data-category="ta-dao">XEM CẤU HÌNH <span>↗</span></button></div>
           </article>
           <article class="category-card category-card-three">
             <div class="category-image-wrap category-image-wrap-wide">
-              <img class="category-image" src="images/home-pc-x99-x79.webp" alt="Toàn bộ hình ghép gồm PC X99 màu xanh và PC X79 màu vàng, giữ nguyên trong cùng một ảnh" width="1199" height="604" loading="lazy" decoding="async">
+              <img class="category-image" src="images/home-pc-x99-x79.webp" alt="Hai bộ máy tính PC X99 màu xanh và PC X79 màu vàng trong cùng một hình ảnh" width="1199" height="604" loading="lazy" decoding="async">
             </div>
             <div class="category-content"><h2>PC X99</h2><p>Sử dụng mainboard X99.</p><button type="button" class="primary-btn" data-category="x99">XEM CẤU HÌNH <span>↗</span></button></div>
           </article>
         </div>
+
+
       </div>
     </section>
 
@@ -71,10 +87,6 @@
       <div class="page-shell">
         <button type="button" class="back-link" data-route="home">← TRANG CHỦ</button>
         <div class="page-heading"><h1 id="categoryTitle">PC CHÍNH ĐẠO</h1><p id="categorySubtitle">Danh sách cấu hình PC hiện có.</p></div>
-        <aside class="category-note ta-dao-note" id="taDaoInfo" hidden aria-label="Thông tin đặc trưng của nhóm PC Tà Đạo">
-          <div class="category-note-heading"><span class="category-note-mark" aria-hidden="true">!</span><span>ĐẶC TRƯNG PHẦN CỨNG TÀ ĐẠO</span></div>
-          <p>Nhóm cấu hình này gắn với các VGA chuyên dụng liên quan đến đào như NVIDIA CMP 30HX, CMP 40HX, P104-100 và P106-100. Một số lựa chọn có thể dùng CPU hoặc nền tảng cần xem xét điều chỉnh và tương thích; Intel Xeon E5-1230 v5 là một ví dụ được nhắc đến. Hãy kiểm tra từng cấu hình cụ thể trước khi chọn. Không mặc định mọi cấu hình đều dùng chung các linh kiện hoặc yêu cầu tương thích.</p>
-        </aside>
         <div class="filter-panel">
           <div><span class="filter-label">SẮP XẾP THEO MỨC GIÁ</span><small>Lọc theo tổng giá linh kiện của cấu hình.</small></div>
           <label class="select-wrap"><span class="sr-only">Chọn khoảng giá</span><select id="priceFilter">
@@ -87,9 +99,17 @@
             <option value="9-10">9–10 triệu</option>
           </select><span class="select-chevron">⌄</span></label>
         </div>
-        <div class="result-meta"><span id="buildCount">0 cấu hình</span><span class="meta-line"></span><span>GIÁ TĂNG DẦN</span></div>
+        <div class="hardware-search category-hardware-search" role="search" aria-label="Tìm linh kiện trong danh mục này">
+          <span class="hardware-search-icon" aria-hidden="true">⌕</span>
+          <label class="sr-only" for="categorySearch">Tìm linh kiện trong cấu hình</label>
+          <input type="search" id="categorySearch" placeholder="Tìm CPU, MAIN, VGA hoặc linh kiện..." autocomplete="off">
+          <label class="sr-only" for="categorySearchType">Loại linh kiện muốn tìm</label>
+          <select id="categorySearchType" aria-label="Loại linh kiện"><option value="all">Tất cả</option><option value="CPU">CPU</option><option value="MAIN">MAIN</option><option value="VGA">VGA</option></select>
+          <button type="button" id="clearCategorySearch" aria-label="Xóa tìm kiếm">×</button>
+        </div>
+        <div class="result-meta"><span id="buildCount">0 cấu hình</span></div>
         <div class="build-grid" id="buildGrid"></div>
-        <p class="empty-state" id="buildEmpty" hidden>Chưa có cấu hình trong khoảng giá này.</p>
+        <p class="empty-state" id="buildEmpty" hidden>Không tìm thấy cấu hình phù hợp. Hãy thử bỏ bớt điều kiện lọc.</p>
       </div>
     </section>
 
@@ -104,14 +124,15 @@
     <!-- COMPARE -->
     <section class="page inner-page" id="comparePage" data-page="compare" hidden>
       <div class="page-shell narrow-shell">
-        <div class="page-heading"><h1>SO SÁNH <span>PC</span></h1><p>Đối chiếu FPS tham khảo giữa hai cấu hình trong cùng một tựa game.</p></div>
+        <div class="page-heading"><h1>SO SÁNH <span>FPS</span></h1><p>Chọn hai cấu hình và một game để đối chiếu FPS tham khảo.</p></div>
+        
         <div class="tool-panel">
           <div class="tool-fields three-fields">
             <label class="field"><span>CẤU HÌNH 1</span><select id="compareBuild1"><option value="">Chọn cấu hình 1</option></select></label>
             <label class="field"><span>CẤU HÌNH 2</span><select id="compareBuild2"><option value="">Chọn cấu hình 2</option></select></label>
             <label class="field"><span>CHỌN GAME</span><select id="compareGame"><option value="">Chọn game</option></select></label>
           </div>
-          <div class="selected-game" id="compareGamePreview" aria-live="polite"></div>
+          <div class="selected-game" id="compareGamePreview"><span class="game-fallback">?</span><span>Chưa chọn game</span></div>
           <button type="button" class="primary-btn action-btn" id="compareButton">SO SÁNH NGAY <span>↗</span></button>
         </div>
         <div class="tool-result" id="compareResult" hidden></div>
@@ -127,7 +148,7 @@
             <label class="field"><span>CHỌN CẤU HÌNH PC</span><select id="fpsBuild"><option value="">Chọn cấu hình PC</option></select></label>
             <label class="field"><span>CHỌN GAME</span><select id="fpsGame"><option value="">Chọn game</option></select></label>
           </div>
-          <div class="selected-game" id="fpsGamePreview" aria-live="polite"></div>
+          <div class="selected-game" id="fpsGamePreview"><span class="game-fallback">?</span><span>Chưa chọn game</span></div>
           <button type="button" class="primary-btn action-btn" id="fpsButton">TÍNH FPS NGAY <span>↗</span></button>
         </div>
         <div class="tool-result" id="fpsResult" hidden></div>
