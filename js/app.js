@@ -10,7 +10,8 @@
   const { PC_BUILDS, fpsGames, getBuildFPS, getDisplayPartName } = DATA;
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-  const money = value => Number(value || 0).toLocaleString('vi-VN') + 'đ';
+  const money = value => Number(value) > 0 ? Number(value).toLocaleString('vi-VN') + ' ₫' : 'Chưa có giá bán';
+  const shownPrice = b => b.salePrice === undefined ? b.totalPrice : b.salePrice;
   const normalizeText = value => String(value ?? '').normalize('NFC');
   const normalizeSearch = value => normalizeText(value)
     .trim()
@@ -200,7 +201,7 @@
       ${build.badge ? `<div class="build-card-top"><span class="build-badge">${escapeHTML(build.badge)}</span></div>` : ''}
       <div class="build-card-category">${escapeHTML(categoryLabels[build.category] || 'CẤU HÌNH PC')}</div>
       <h3>${escapeHTML(build.name)}</h3>
-      <div class="build-price">${money(build.totalPrice)}</div>
+      <div class="build-price">${money(shownPrice(build))}</div>
       <div class="parts-preview">${preview || '<div><b>LINH KIỆN</b><span>Xem danh sách chi tiết</span></div>'}</div>
       <div class="build-card-actions"><button type="button" class="view-btn" data-open-build="${escapeHTML(build.id)}">XEM CHI TIẾT ↗</button></div>
     </article>`;
@@ -336,9 +337,9 @@
     box.innerHTML = `
       <div class="detail-head">
         <div><span class="detail-category-tag">${escapeHTML(categoryLabels[build.category] || 'CẤU HÌNH PC')}</span><h1>${escapeHTML(build.name)}</h1></div>
-        <div class="detail-total"><small>TỔNG GIÁ LINH KIỆN ĐANG LƯU</small><strong>${money(build.totalPrice)}</strong></div>
+        <div class="detail-total">${shownPrice(build) != null ? `<small>${build.salePrice === undefined ? 'TỔNG GIÁ LINH KIỆN ĐANG LƯU' : 'GIÁ BÁN TRỌN BỘ'}</small><strong>${money(shownPrice(build))}</strong>` : ''}${/^https:\/\//i.test(build.shopeeUrl || '') ? `<a class="shop-btn" href="${escapeHTML(build.shopeeUrl)}" target="_blank" rel="noopener noreferrer">Xem trọn bộ trên Shopee</a>` : ''}</div>
       </div>
-      <p class="detail-price-note">Giá được tổng hợp từ dữ liệu giá linh kiện hiện có trong website. Giá bán và tình trạng hàng có thể thay đổi; vui lòng xác nhận lại với PHUC PC trước khi mua.</p>
+      <p class="detail-price-note">Giá và tình trạng hàng có thể thay đổi; vui lòng xác nhận lại với PHUC PC.</p>
       <section class="detail-overview">
         <div class="section-heading-row compact-heading"><div><span class="section-kicker">THÔNG SỐ</span><h2>Thông số cấu hình</h2></div></div>
         <div class="detail-spec-grid">${groupedSpecs}</div>
@@ -350,10 +351,10 @@
           const link = part.shopeeUrl;
           const safeLink = link && /^https:\/\//i.test(link) ? link : '';
           return `<article class="part-row">
-            <div class="part-main"><span class="part-type">${escapeHTML(part.type)}</span><div class="part-name">${escapeHTML(part.displayName)}</div></div>
-            <div class="part-price">${part.price > 0 ? money(part.price) : 'Chưa cập nhật giá'}</div>
+            <div class="part-main"><span class="part-type">${escapeHTML(part.type)}</span><div class="part-name">${escapeHTML(part.displayName)}${part.quantity > 1 ? ' × ' + part.quantity : ''}</div>${part.specs ? `<small>${escapeHTML(part.specs)}</small>` : ''}</div>
+            <div class="part-price">${part.price > 0 ? money(part.price) : ''}</div>
             <div class="part-actions">
-              ${safeLink ? `<a class="shop-btn" href="${escapeHTML(safeLink)}" target="_blank" rel="noopener noreferrer"><img src="images/shopee-logo.png" alt="" onerror="this.hidden=true">SHOPEE</a>` : `<span class="shop-btn disabled" aria-disabled="true"><img src="images/shopee-logo.png" alt="" onerror="this.hidden=true">CHƯA CÓ LINK</span>`}
+              ${safeLink ? `<a class="shop-btn" href="${escapeHTML(safeLink)}" target="_blank" rel="noopener noreferrer"><img src="images/shopee-logo.png" alt="" onerror="this.hidden=true">Xem ${escapeHTML(part.type)} trên Shopee</a>` : ''}
               <button type="button" class="buy-btn" data-buy-index="${index}">MUA HỘ</button>
             </div>
           </article>`;
@@ -465,7 +466,7 @@
   function populateSelects() {
     const configs = allBuildsSorted();
     const buildOptions = configs.map(build =>
-      `<option value="${escapeHTML(build.id)}">${escapeHTML(build.name)} — ${money(build.totalPrice)}</option>`
+      `<option value="${escapeHTML(build.id)}">${escapeHTML(build.name)} — ${money(shownPrice(build))}</option>`
     ).join('');
 
     ['compareBuild1', 'compareBuild2', 'fpsBuild'].forEach(id => {
