@@ -1,0 +1,37 @@
+{
+  "builds": 28,
+  "categories": {
+    "chinh-dao": 14,
+    "ta-dao": 10,
+    "x99": 4
+  },
+  "parts": 228,
+  "games": 19,
+  "uniqueGameImageFiles": 18,
+  "gameImagesUseOriginalRelativePaths": true,
+  "homepageImageMode": "contain",
+  "homepageImageHoverZoom": false,
+  "taDaoInfoPanel": true,
+  "taDaoHardwareReferences": [
+    "NVIDIA CMP 30HX",
+    "NVIDIA CMP 40HX",
+    "P104-100",
+    "P106-100",
+    "Intel Xeon E5-1230 v5"
+  ],
+  "x99ClassificationPriority": "preserved",
+  "originalDataUnchanged": {
+    "componentPrices": true,
+    "shopeeLinks": true,
+    "buildsSource": true,
+    "fpsDatabase": true,
+    "gpuFallbacks": true
+  },
+  "staticChecks": {
+    "nodeApp": true,
+    "nodeData": true,
+    "cssParseErrors": 0,
+    "duplicateHtmlIds": 0
+  },
+  "browserAutomation": "blocked by local browser policy; see QA_REPORT.md"
+}

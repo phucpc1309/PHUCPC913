@@ -1,0 +1,40 @@
+{
+  "home_category_images": [
+    {
+      "category": "chinh-dao",
+      "src": "images/home-pc-chinh-dao.webp",
+      "alt": "PC Chính Đạo – bộ máy tính trắng với ánh sáng đỏ",
+      "dimensions": [
+        597,
+        704
+      ]
+    },
+    {
+      "category": "ta-dao",
+      "src": "images/home-pc-ta-dao.webp",
+      "alt": "PC Tà Đạo – bộ máy tính đen với ánh sáng đỏ",
+      "dimensions": [
+        597,
+        704
+      ]
+    },
+    {
+      "category": "x99",
+      "src": "images/home-pc-x99-x79.webp",
+      "alt": "Hai bộ máy tính PC X99 màu xanh và PC X79 màu vàng trong cùng một hình ảnh",
+      "dimensions": [
+        1199,
+        604
+      ],
+      "note": "Preserves both X99 and X79 in one image"
+    }
+  ],
+  "category_routes": [
+    "chinh-dao",
+    "ta-dao",
+    "x99"
+  ],
+  "js_data_unchanged": true,
+  "css_parse_errors": 0,
+  "font_family_preserved": "Be Vietnam Pro"
+}

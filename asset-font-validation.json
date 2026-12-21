@@ -1,0 +1,49 @@
+{
+  "font_family": "Be Vietnam Pro",
+  "fallback_stack": [
+    "Inter",
+    "Manrope",
+    "Segoe UI",
+    "system-ui",
+    "Arial",
+    "sans-serif"
+  ],
+  "html_charset": "UTF-8",
+  "tested_phrases": [
+    "Mua hộ",
+    "Mua hộ linh kiện",
+    "Đặt hàng",
+    "Cấu hình máy tính",
+    "Bộ vi xử lý",
+    "Phụ kiện",
+    "Thông tin sản phẩm",
+    "Khuyến mãi",
+    "Đánh giá",
+    "Giỏ hàng",
+    "Hỗ trợ khách hàng",
+    "PHỤ KIỆN MÁY TÍNH",
+    "CẤU HÌNH GAMING"
+  ],
+  "game_icon_paths": [
+    "images/apex.png",
+    "images/callofduty.png",
+    "images/cs2.png",
+    "images/deltaforce.png",
+    "images/dota2.png",
+    "images/eldenring.png",
+    "images/fortnite.png",
+    "images/freefire.png",
+    "images/genshin.png",
+    "images/gta5.png",
+    "images/honkai.png",
+    "images/lol.png",
+    "images/minecraft.png",
+    "images/roblox.png",
+    "images/rocketleague.png",
+    "images/valorant.png",
+    "images/wukong.png",
+    "images/wuthering.png"
+  ],
+  "source_repo": "https://github.com/phucpc1309/PHUCPC913/tree/main/images",
+  "asset_policy": "Use existing repository assets only; preserve images/ when deploying."
+}
