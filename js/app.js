@@ -11,7 +11,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
   const money = value => Number(value) > 0 ? Number(value).toLocaleString('vi-VN') + ' ₫' : 'Chưa có giá bán';
-  const shownPrice = b => b.salePrice === undefined ? b.totalPrice : b.salePrice;
+  const shownPrice = b => b.totalPrice || null;
   const normalizeText = value => String(value ?? '').normalize('NFC');
   const normalizeSearch = value => normalizeText(value)
     .trim()
@@ -337,7 +337,7 @@
     box.innerHTML = `
       <div class="detail-head">
         <div><span class="detail-category-tag">${escapeHTML(categoryLabels[build.category] || 'CẤU HÌNH PC')}</span><h1>${escapeHTML(build.name)}</h1></div>
-        <div class="detail-total">${shownPrice(build) != null ? `<small>${build.salePrice === undefined ? 'TỔNG GIÁ LINH KIỆN ĐANG LƯU' : 'GIÁ BÁN TRỌN BỘ'}</small><strong>${money(shownPrice(build))}</strong>` : ''}${/^https:\/\//i.test(build.shopeeUrl || '') ? `<a class="shop-btn" href="${escapeHTML(build.shopeeUrl)}" target="_blank" rel="noopener noreferrer">Xem trọn bộ trên Shopee</a>` : ''}</div>
+        <div class="detail-total">${shownPrice(build) != null ? `<small>${build.salePrice == null ? 'TỔNG GIÁ LINH KIỆN ĐANG LƯU' : 'GIÁ BÁN TRỌN BỘ'}</small><strong>${money(shownPrice(build))}</strong>` : ''}${/^https:\/\//i.test(build.shopeeUrl || '') ? `<a class="shop-btn" href="${escapeHTML(build.shopeeUrl)}" target="_blank" rel="noopener noreferrer">Xem trọn bộ trên Shopee</a>` : ''}</div>
       </div>
       <p class="detail-price-note">Giá và tình trạng hàng có thể thay đổi; vui lòng xác nhận lại với PHUC PC.</p>
       <section class="detail-overview">
