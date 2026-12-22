@@ -46,10 +46,10 @@
         <p class="home-intro">Chọn danh mục PC hoặc tìm cấu hình theo linh kiện bạn cần.</p>
         <div class="hardware-search" role="search" aria-label="Tìm cấu hình theo linh kiện">
           <span class="hardware-search-icon" aria-hidden="true">⌕</span>
-          <label class="sr-only" for="homeBuildSearch">Tìm CPU, mainboard, VGA hoặc linh kiện</label>
-          <input id="homeBuildSearch" type="search" placeholder="Tìm CPU, MAIN, VGA hoặc linh kiện..." autocomplete="off">
+          <label class="sr-only" for="homeBuildSearch">Tìm MAIN, CPU, RAM, VGA hoặc linh kiện</label>
+          <input id="homeBuildSearch" type="search" placeholder="Tìm MAIN, CPU, RAM, VGA hoặc linh kiện..." autocomplete="off">
           <label class="sr-only" for="homeSearchType">Loại linh kiện muốn tìm</label>
-          <select id="homeSearchType" aria-label="Loại linh kiện"><option value="all">Tất cả</option><option value="CPU">CPU</option><option value="MAIN">MAIN</option><option value="VGA">VGA</option></select>
+          <select id="homeSearchType" aria-label="Loại linh kiện"><option value="all">Tất cả</option><option value="MAIN">MAIN</option><option value="CPU">CPU</option><option value="RAM">RAM</option><option value="VGA">VGA</option></select>
           <button type="button" id="homeSearchClear" aria-label="Xóa tìm kiếm">×</button>
         </div>
         <section class="search-results-panel" id="homeSearchResults" hidden aria-live="polite">
@@ -97,14 +97,16 @@
             <option value="5-6">5–6 triệu</option><option value="6-7">6–7 triệu</option>
             <option value="7-8">7–8 triệu</option><option value="8-9">8–9 triệu</option>
             <option value="9-10">9–10 triệu</option>
+            <option value="10-plus">10 triệu trở lên</option>
           </select><span class="select-chevron">⌄</span></label>
+          <button type="button" class="text-reset filter-reset-button" id="resetCategoryFilters">ĐẶT LẠI</button>
         </div>
         <div class="hardware-search category-hardware-search" role="search" aria-label="Tìm linh kiện trong danh mục này">
           <span class="hardware-search-icon" aria-hidden="true">⌕</span>
           <label class="sr-only" for="categorySearch">Tìm linh kiện trong cấu hình</label>
-          <input type="search" id="categorySearch" placeholder="Tìm CPU, MAIN, VGA hoặc linh kiện..." autocomplete="off">
+          <input type="search" id="categorySearch" placeholder="Tìm MAIN, CPU, RAM, VGA hoặc linh kiện..." autocomplete="off">
           <label class="sr-only" for="categorySearchType">Loại linh kiện muốn tìm</label>
-          <select id="categorySearchType" aria-label="Loại linh kiện"><option value="all">Tất cả</option><option value="CPU">CPU</option><option value="MAIN">MAIN</option><option value="VGA">VGA</option></select>
+          <select id="categorySearchType" aria-label="Loại linh kiện"><option value="all">Tất cả</option><option value="MAIN">MAIN</option><option value="CPU">CPU</option><option value="RAM">RAM</option><option value="VGA">VGA</option></select>
           <button type="button" id="clearCategorySearch" aria-label="Xóa tìm kiếm">×</button>
         </div>
         <div class="result-meta"><span id="buildCount">0 cấu hình</span></div>
