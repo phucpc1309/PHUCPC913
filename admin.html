@@ -1,21 +1,294 @@
 <!DOCTYPE html>
-<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Quản lý cấu hình PHUC PC</title>
-<style>
-body{font-family:system-ui,sans-serif;max-width:900px;margin:auto;padding:16px;background:#fff;color:#171717}
-input,select,button{font:inherit;padding:8px;border:1px solid #999;border-radius:4px;box-sizing:border-box}
-button{cursor:pointer}.primary{background:#c5161d;color:#fff;border-color:#c5161d}
-fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:12px 0;border:1px solid #ccc}
-label{display:grid;gap:3px;font-size:13px}.sale{font-size:20px;border:2px solid #c5161d;padding:12px;margin:12px 0}
-</style></head><body>
-<h1>Quản lý cấu hình PHUC PC</h1>
-<div id="login"><input id="email" type="email" placeholder="Email"> <input id="pass" type="password" placeholder="Mật khẩu"> <button class="primary" id="in">Đăng nhập</button></div>
-<div id="app" hidden>
-<select id="list"></select> <button id="out">Đăng xuất</button>
-<fieldset><label>Tên cấu hình<input id="name"></label><label>Danh mục<select id="cat"><option value="chinh-dao">PC Chính Đạo</option><option value="ta-dao">PC Tà Đạo</option><option value="x99">PC X99</option></select></label><label>Link Shopee trọn bộ<input id="url" type="url"></label><label>Công khai<input id="pub" type="checkbox"></label></fieldset>
-<label class="sale">Giá bán trọn bộ (₫), bạn tự nhập<input id="sale" class="money" inputmode="numeric"></label>
-<div id="parts"></div><button id="add">Thêm linh kiện</button>
-<p id="sum"></p><button class="primary" id="save">Lưu cấu hình</button></div>
-<p id="msg" role="status"></p>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js"></script><script src="js/admin.js"></script>
-</body></html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffffff">
+  <title>Quản lý cấu hình PHUC PC</title>
+  <style>
+    :root {
+      color-scheme: light;
+      /* Restored from the original PHUC PC Admin stylesheet. */
+      --bg: #fff;
+      --surface: #fff;
+      --surface-soft: #f7f7f7;
+      --border: #ccc;
+      --text: #171717;
+      --muted: #555;
+      --red: #c5161d;
+      --red-hover: #c5161d;
+      --focus: rgba(197, 22, 29, .16);
+      --radius: 4px;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+
+    h1 {
+      margin: 0 0 22px;
+      font-size: clamp(23px, 3vw, 31px);
+      line-height: 1.2;
+      letter-spacing: -.035em;
+    }
+
+    h1::before {
+      content: "";
+      display: inline-block;
+      width: 5px;
+      height: 27px;
+      margin: 0 11px -4px 0;
+      border-radius: 99px;
+      background: var(--red);
+    }
+
+    input, select, button {
+      width: 100%;
+      min-width: 0;
+      min-height: 42px;
+      padding: 9px 11px;
+      border: 1px solid #999;
+      border-radius: 4px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+    }
+
+    input::placeholder { color: #666; }
+    input[type="checkbox"] { width: 19px; min-height: 19px; accent-color: var(--red); }
+    input:focus, select:focus, button:focus-visible {
+      outline: 0;
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px var(--focus);
+    }
+
+    button {
+      width: auto;
+      min-width: 104px;
+      background: var(--surface-soft);
+      color: #171717;
+      cursor: pointer;
+      font-weight: 650;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    button:hover { border-color: #999; background: #f5f5f5; }
+    button:active { transform: translateY(1px); }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+    button.primary { background: var(--red); border-color: var(--red); color: #fff; }
+    button.primary:hover { background: var(--red-hover); border-color: var(--red-hover); }
+
+    #login {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      gap: 10px;
+      max-width: 760px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    #app {
+      display: grid;
+      gap: 16px;
+    }
+
+    #app > #list {
+      width: min(100%, 420px);
+    }
+
+    #app > #out { justify-self: start; }
+
+    #app > fieldset {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    label {
+      display: grid;
+      min-width: 0;
+      gap: 6px;
+      color: #171717;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    #app > fieldset label:last-child {
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      align-content: center;
+      gap: 9px;
+    }
+
+
+    #parts {
+      display: grid;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    #parts > .component-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 13px;
+      min-width: 0;
+      margin: 0;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    .component-head,
+    .component-heading,
+    .component-controls,
+    .component-footer,
+    .component-footer-actions {
+      display: flex;
+      align-items: center;
+    }
+
+    .component-head,
+    .component-footer { justify-content: space-between; gap: 12px; }
+    .component-heading { gap: 10px; min-width: 0; }
+    .component-index { color: #c5161d; font-size: 11px; letter-spacing: .09em; }
+    .component-type-label { color: #171717; font-size: 12px; font-weight: 800; }
+    .component-controls { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    .component-controls button {
+      min-width: 38px;
+      min-height: 32px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+    }
+    .component-controls button:disabled { opacity: .28; }
+
+    .component-input-row {
+      display: grid;
+      grid-template-columns: minmax(105px, .58fr) minmax(240px, 1.5fr) minmax(180px, 1fr);
+      gap: 11px;
+      min-width: 0;
+    }
+    .component-input-row.component-purchase-row {
+      grid-template-columns: minmax(90px, .5fr) minmax(160px, .9fr) minmax(260px, 1.7fr);
+    }
+
+    #parts label { display: grid; min-width: 0; gap: 6px; color: #171717; font-size: 11px; font-weight: 800; letter-spacing: .045em; }
+    #parts label > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #parts input, #parts select { width: 100%; min-width: 0; min-height: 43px; }
+    #parts .private-field > span::after { content: ' · RIÊNG TƯ'; color: #c5161d; font-size: 9px; }
+    #parts input[aria-invalid="true"] { border-color: #c5161d; box-shadow: 0 0 0 2px rgba(197,22,29,.12); }
+
+    .component-footer { padding-top: 2px; }
+    .component-subtotal { color: #555; font-size: 12px; font-weight: 700; }
+    .component-subtotal.invalid { color: #c5161d; }
+    .component-footer-actions { flex-wrap: wrap; gap: 7px; }
+    .component-footer-actions button { min-height: 34px; min-width: 0; padding: 5px 10px; font-size: 11px; }
+    .component-footer-actions .remove-button { border-color: #c5161d; color: #c5161d; }
+    .component-footer-actions .remove-button:hover { background: #fff7f7; border-color: #c5161d; }
+
+    #add { justify-self: start; }
+    #sum {
+      margin: 0;
+      padding: 13px 16px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-soft);
+      color: #171717;
+      font-weight: 700;
+    }
+    #sum.has-warning { border-color: #c5161d; color: #171717; background: #fff7f7; }
+    .form-hint { margin: -3px 0 0; color: var(--muted); font-size: 12px; }
+    .private-notice { margin: 0; padding: 11px 13px; border: 1px solid #c5161d; border-radius: 4px; background: #fff7f7; color: #171717; font-size: 12px; }
+    #save { justify-self: start; min-width: 170px; min-height: 46px; }
+
+    #msg {
+      min-height: 1.5em;
+      margin: 14px 0 0;
+      color: #c5161d;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 860px) {
+      #app > fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .component-input-row,
+      .component-input-row.component-purchase-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .component-input-row label:nth-child(2) { grid-column: span 1; }
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 16px 12px 30px; }
+      #login { grid-template-columns: 1fr; padding: 14px; }
+      #login button { width: 100%; }
+      #app > fieldset { grid-template-columns: 1fr; padding: 13px; }
+      #app > #list { width: 100%; }
+      #app > #out, #add, #save { width: 100%; }
+      #parts > .component-card { padding: 13px; }
+      .component-head { align-items: flex-start; flex-direction: column; }
+      .component-controls { justify-content: flex-start; }
+      .component-input-row,
+      .component-input-row.component-purchase-row { grid-template-columns: minmax(0, 1fr); }
+      .component-footer { align-items: flex-start; flex-direction: column; }
+      .component-footer-actions { width: 100%; }
+      .component-footer-actions button { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Quản lý cấu hình PHUC PC</h1>
+
+  <form id="login" novalidate>
+    <input id="email" name="email" type="email" placeholder="Email tài khoản Admin" autocomplete="username" aria-label="Email" required>
+    <input id="pass" name="password" type="password" placeholder="Mật khẩu" autocomplete="current-password" aria-label="Mật khẩu" required>
+    <button class="primary" id="in" type="submit">Đăng nhập</button>
+  </form>
+
+  <div id="app" hidden>
+    <select id="list" aria-label="Chọn cấu hình"></select>
+    <button id="out" type="button">Đăng xuất</button>
+
+    <fieldset>
+      <label>Tên cấu hình<input id="name" autocomplete="off"></label>
+      <label>Danh mục
+        <select id="cat">
+          <option value="chinh-dao">PC Chính Đạo</option>
+          <option value="ta-dao">PC Tà Đạo</option>
+          <option value="x99">PC X99</option>
+        </select>
+      </label>
+      <label>Link Shopee trọn bộ<input id="url" type="url" inputmode="url"></label>
+      <label><input id="pub" type="checkbox"> Công khai</label>
+    </fieldset>
+
+    <p class="form-hint" id="priceHelp">Giá linh kiện: nhập nhanh 55k = 55.000 ₫ · 1m245 = 1.245.000 ₫. Giá được định dạng khi bạn rời khỏi ô nhập.</p>
+    <p class="private-notice">SHOP chỉ dành cho quản trị viên. Trang công khai không truy vấn hoặc hiển thị trường này.</p>
+
+    <div id="parts"></div>
+    <button id="add" type="button">Thêm linh kiện</button>
+    <p id="sum" aria-live="polite"></p>
+    <button class="primary" id="save" type="button">Lưu cấu hình</button>
+  </div>
+
+  <p id="msg" role="status" aria-live="polite"></p>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
