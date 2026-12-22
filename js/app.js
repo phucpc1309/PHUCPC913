@@ -152,11 +152,48 @@
     }
   });
 
+  // Normalize legacy database labels and the new Admin dropdown values.
+  function normalizePartType(value) {
+    const key = normalizeSearch(value).toUpperCase();
+    const aliases = {
+      MAIN: 'MAIN', MAINBOARD: 'MAIN', MOTHERBOARD: 'MAIN',
+      CPU: 'CPU', PROCESSOR: 'CPU',
+      TAN: 'TẢN', COOLER: 'TẢN', 'CPU COOLER': 'TẢN',
+      RAM: 'RAM', MEMORY: 'RAM',
+      VGA: 'VGA', GPU: 'VGA', 'GRAPHICS CARD': 'VGA',
+      SSD: 'SSD', HDD: 'HDD',
+      NGUON: 'NGUỒN', PSU: 'NGUỒN', 'POWER SUPPLY': 'NGUỒN',
+      CASE: 'CASE', 'COMPUTER CASE': 'CASE'
+    };
+    return aliases[key] || key;
+  }
+
+  const defaultPartOrder = ['MAIN', 'CPU', 'TẢN', 'RAM', 'VGA', 'SSD', 'HDD', 'NGUỒN', 'CASE'];
+  const defaultPartOrderIndex = new Map(defaultPartOrder.map((type, index) => [type, index]));
+
+  function sortedBuildParts(build) {
+    const parts = [...(build?.parts || [])];
+    const hasPersistentOrder = parts.length > 0 && parts.every(part =>
+      part.sort_order != null && Number.isFinite(Number(part.sort_order))
+    );
+    if (hasPersistentOrder) {
+      return parts.sort((a, b) => Number(a.sort_order) - Number(b.sort_order));
+    }
+    return parts.map((part, index) => ({ part, index })).sort((a, b) => {
+      const aOrder = defaultPartOrderIndex.get(normalizePartType(a.part.type)) ?? 99;
+      const bOrder = defaultPartOrderIndex.get(normalizePartType(b.part.type)) ?? 99;
+      return aOrder - bOrder || a.index - b.index;
+    }).map(item => item.part);
+  }
+
   // One data-backed hardware search used on the homepage and category pages.
+  function partsOf(build, type) {
+    const target = normalizePartType(type);
+    return (build?.parts || []).filter(part => normalizePartType(part.type) === target);
+  }
+
   function partOf(build, type) {
-    return (build?.parts || []).find(part =>
-      String(part.type).trim().toLocaleLowerCase('vi') === String(type).trim().toLocaleLowerCase('vi')
-    ) || null;
+    return partsOf(build, type)[0] || null;
   }
 
   function partText(build, type) {
@@ -172,8 +209,7 @@
     if (!needle) return true;
 
     if (type === 'CPU' || type === 'MAIN' || type === 'VGA') {
-      const partType = type === 'MAIN' ? 'Mainboard' : type;
-      const part = partOf(build, partType);
+      const part = partOf(build, type);
       if (part && normalizeSearch(getSearchablePartText(part)).includes(needle)) return true;
       // X99 is an explicit category in the migrated source; include that category when searching X99 in MAIN mode.
       if (type === 'MAIN' && needle.includes('x99') && build.category === 'x99') return true;
@@ -189,11 +225,11 @@
   }
 
   function buildCardHTML(build) {
-    const previewTypes = ['Mainboard', 'CPU', 'VGA', 'RAM'];
+    const previewTypes = ['MAIN', 'CPU', 'VGA', 'RAM'];
     const preview = previewTypes.map(type => {
       const part = partOf(build, type);
       if (!part) return '';
-      const label = type === 'Mainboard' ? 'MAIN' : type;
+      const label = type;
       return `<div><b>${escapeHTML(label)}</b><span>${escapeHTML(part.displayName)}</span></div>`;
     }).filter(Boolean).join('');
 
@@ -265,11 +301,11 @@
     const query = $('#categorySearch').value.trim();
     const type = $('#categorySearchType').value;
 
-    const builds = allBuildsSorted().filter(build =>
-      build.category === currentCategory &&
-      isInPriceRange(Number(build.totalPrice || 0), range) &&
-      matchesHardwareSearch(build, query, type)
-    );
+    const builds = allBuildsSorted().filter(build => {
+      const hasCompletePrice = build.totalPrice != null && Number.isFinite(Number(build.totalPrice));
+      const matchesPrice = range === 'all' || (hasCompletePrice && isInPriceRange(Number(build.totalPrice), range));
+      return build.category === currentCategory && matchesPrice && matchesHardwareSearch(build, query, type);
+    });
 
     $('#buildCount').textContent = `${builds.length} / ${PC_BUILDS.filter(build => build.category === currentCategory).length} cấu hình`;
     $('#buildEmpty').hidden = builds.length > 0;
@@ -315,21 +351,16 @@
 
     currentCategory = build.category;
     lastCategoryRoute = build.category;
+    // The public component list always uses the saved sort_order when available.
+    // Legacy records without sort_order use the requested standard component sequence.
+    build.parts = sortedBuildParts(build);
     const specs = [
-      ['CPU', 'CPU'], ['MAIN', 'Mainboard'], ['RAM', 'RAM'], ['VGA', 'VGA'],
-      ['LƯU TRỮ', 'Storage'], ['NGUỒN', 'Nguồn'], ['CASE', 'Case'], ['TẢN', 'Tản']
+      ['MAIN', 'MAIN'], ['CPU', 'CPU'], ['TẢN', 'TẢN'], ['RAM', 'RAM'],
+      ['VGA', 'VGA'], ['SSD', 'SSD'], ['HDD', 'HDD'], ['NGUỒN', 'NGUỒN'], ['CASE', 'CASE']
     ];
 
     const groupedSpecs = specs.map(([label, type]) => {
-      let value = '';
-      if (type === 'Storage') {
-        value = build.parts
-          .filter(part => ['ssd', 'hdd'].includes(String(part.type).toLowerCase()))
-          .map(part => `${part.type}: ${part.displayName}`)
-          .join(' · ');
-      } else {
-        value = partText(build, type);
-      }
+      const value = partsOf(build, type).map(part => part.displayName).filter(Boolean).join(' · ');
       return `<div class="detail-spec"><span>${escapeHTML(label)}</span><strong>${value ? escapeHTML(value) : 'Chưa cung cấp'}</strong></div>`;
     }).join('');
 
@@ -337,7 +368,7 @@
     box.innerHTML = `
       <div class="detail-head">
         <div><span class="detail-category-tag">${escapeHTML(categoryLabels[build.category] || 'CẤU HÌNH PC')}</span><h1>${escapeHTML(build.name)}</h1></div>
-        <div class="detail-total">${shownPrice(build) != null ? `<small>${build.salePrice == null ? 'TỔNG GIÁ LINH KIỆN ĐANG LƯU' : 'GIÁ BÁN TRỌN BỘ'}</small><strong>${money(shownPrice(build))}</strong>` : ''}${/^https:\/\//i.test(build.shopeeUrl || '') ? `<a class="shop-btn" href="${escapeHTML(build.shopeeUrl)}" target="_blank" rel="noopener noreferrer">Xem trọn bộ trên Shopee</a>` : ''}</div>
+        <div class="detail-total">${shownPrice(build) != null ? `<small>${build.salePrice == null ? 'TỔNG GIÁ LINH KIỆN TỰ ĐỘNG' : 'GIÁ BÁN TRỌN BỘ'}</small><strong>${money(shownPrice(build))}</strong>` : ''}${/^https:\/\//i.test(build.shopeeUrl || '') ? `<a class="shop-btn" href="${escapeHTML(build.shopeeUrl)}" target="_blank" rel="noopener noreferrer">Xem trọn bộ trên Shopee</a>` : ''}</div>
       </div>
       <p class="detail-price-note">Giá và tình trạng hàng có thể thay đổi; vui lòng xác nhận lại với PHUC PC.</p>
       <section class="detail-overview">
@@ -351,7 +382,7 @@
           const link = part.shopeeUrl;
           const safeLink = link && /^https:\/\//i.test(link) ? link : '';
           return `<article class="part-row">
-            <div class="part-main"><span class="part-type">${escapeHTML(part.type)}</span><div class="part-name">${escapeHTML(part.displayName)}${part.quantity > 1 ? ' × ' + part.quantity : ''}</div>${part.specs ? `<small>${escapeHTML(part.specs)}</small>` : ''}</div>
+            <div class="part-main"><span class="part-type">${escapeHTML(part.type)}</span><div class="part-name">${escapeHTML(part.displayName)}${part.quantity > 1 ? ' × ' + part.quantity : ''}</div></div>
             <div class="part-price">${part.price > 0 ? money(part.price) : ''}</div>
             <div class="part-actions">
               ${safeLink ? `<a class="shop-btn" href="${escapeHTML(safeLink)}" target="_blank" rel="noopener noreferrer"><img src="images/shopee-logo.png" alt="" onerror="this.hidden=true">Xem ${escapeHTML(part.type)} trên Shopee</a>` : ''}
