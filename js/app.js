@@ -10,8 +10,12 @@
   const { PC_BUILDS, fpsGames, getBuildFPS, getDisplayPartName } = DATA;
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-  const money = value => Number(value) > 0 ? Number(value).toLocaleString('vi-VN') + ' ₫' : 'Chưa có giá bán';
-  const shownPrice = b => b.totalPrice || null;
+  const money = value => value != null && Number.isFinite(Number(value))
+    ? Number(value).toLocaleString('vi-VN') + ' ₫'
+    : 'Chưa có giá bán';
+  const shownPrice = build => build?.totalPrice != null && Number.isFinite(Number(build.totalPrice))
+    ? Number(build.totalPrice)
+    : null;
   const normalizeText = value => String(value ?? '').normalize('NFC');
   const normalizeSearch = value => normalizeText(value)
     .trim()
@@ -53,10 +57,36 @@
     return PC_BUILDS.find(build => build.id === id) || null;
   }
 
+  function buildTimestamp(build) {
+    for (const value of [build?.publishedAt, build?.updatedAt, build?.createdAt]) {
+      if (!value) continue;
+      const timestamp = Date.parse(value);
+      if (Number.isFinite(timestamp)) return timestamp;
+    }
+    return null;
+  }
+
+  function compareBuildsNewestFirst(aBuild, bBuild) {
+    // PC-card timestamps are independent from component-level sort_order.
+    const aTimestamp = buildTimestamp(aBuild);
+    const bTimestamp = buildTimestamp(bBuild);
+    if (aTimestamp != null || bTimestamp != null) {
+      if (aTimestamp == null) return 1;
+      if (bTimestamp == null) return -1;
+      if (aTimestamp !== bTimestamp) return bTimestamp - aTimestamp;
+    }
+
+    const aOrder = Number(aBuild.sort_order);
+    const bOrder = Number(bBuild.sort_order);
+    const aHasOrder = aBuild.sort_order != null && Number.isFinite(aOrder);
+    const bHasOrder = bBuild.sort_order != null && Number.isFinite(bOrder);
+    if (aHasOrder && bHasOrder && aOrder !== bOrder) return aOrder - bOrder;
+    if (aHasOrder !== bHasOrder) return aHasOrder ? -1 : 1;
+    return 0;
+  }
+
   function allBuildsSorted() {
-    return [...PC_BUILDS].sort((a, b) =>
-      Number(a.totalPrice || 0) - Number(b.totalPrice || 0) || a.name.localeCompare(b.name, 'vi')
-    );
+    return [...PC_BUILDS].sort(compareBuildsNewestFirst);
   }
 
   function routeFromHash() {
@@ -69,6 +99,9 @@
 
   function navigate(route, value) {
     let nextHash = route;
+    if (route === 'home' && typeof window.PHUC_PC_REFRESH_BUILDS === 'function') {
+      window.PHUC_PC_REFRESH_BUILDS().catch(error => console.warn('Không thể làm mới danh sách PC:', error));
+    }
     if (route === 'category' && value) nextHash = `category/${encodeURIComponent(value)}`;
     else if (route === 'detail' && value) nextHash = `detail/${encodeURIComponent(value)}`;
     else if (!['home', 'compare', 'fps', 'contact'].includes(route)) nextHash = 'home';
@@ -258,7 +291,7 @@
       return;
     }
 
-    const matches = allBuildsSorted().filter(build => matchesHardwareSearch(build, query, type));
+    const matches = PC_BUILDS.filter(build => matchesHardwareSearch(build, query, type)).sort(compareBuildsNewestFirst);
     panel.hidden = false;
     $('#homeSearchClear').hidden = false;
     $('#homeSearchCount').textContent = `${matches.length} cấu hình phù hợp`;
@@ -285,10 +318,18 @@
   });
 
   function isInPriceRange(price, range) {
+    if (!Number.isFinite(price)) return false;
     if (range === 'all') return true;
-    if (range === 'under-1') return price < 1000000;
+    if (range === 'under-1') return price < 1_000_000;
+
     const [min, max] = range.split('-').map(Number);
-    return price >= min * 1000000 && price < max * 1000000;
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return false;
+
+    const lowerBound = min * 1_000_000;
+    const upperBound = max * 1_000_000;
+    // The final existing category is labelled 9–10 million; include exactly 10m
+    // in that category instead of dropping the boundary value from every range.
+    return price >= lowerBound && (max === 10 ? price <= upperBound : price < upperBound);
   }
 
   function renderCategory(category) {
@@ -301,11 +342,11 @@
     const query = $('#categorySearch').value.trim();
     const type = $('#categorySearchType').value;
 
-    const builds = allBuildsSorted().filter(build => {
+    const builds = PC_BUILDS.filter(build => {
       const hasCompletePrice = build.totalPrice != null && Number.isFinite(Number(build.totalPrice));
       const matchesPrice = range === 'all' || (hasCompletePrice && isInPriceRange(Number(build.totalPrice), range));
       return build.category === currentCategory && matchesPrice && matchesHardwareSearch(build, query, type);
-    });
+    }).sort(compareBuildsNewestFirst);
 
     $('#buildCount').textContent = `${builds.length} / ${PC_BUILDS.filter(build => build.category === currentCategory).length} cấu hình`;
     $('#buildEmpty').hidden = builds.length > 0;
@@ -494,16 +535,31 @@
     img.src = game.icon;
   }
 
-  function populateSelects() {
+  function populateBuildSelects() {
     const configs = allBuildsSorted();
-    const buildOptions = configs.map(build =>
-      `<option value="${escapeHTML(build.id)}">${escapeHTML(build.name)} — ${money(shownPrice(build))}</option>`
-    ).join('');
-
     ['compareBuild1', 'compareBuild2', 'fpsBuild'].forEach(id => {
       const select = document.getElementById(id);
-      if (select) select.insertAdjacentHTML('beforeend', buildOptions);
+      if (!select) return;
+
+      const previousValue = select.value;
+      select.querySelectorAll('option[data-build-option]').forEach(option => option.remove());
+      configs.forEach(build => {
+        const option = new Option(`${build.name} — ${money(shownPrice(build))}`, build.id);
+        option.dataset.buildOption = 'true';
+        select.append(option);
+      });
+
+      if (configs.some(build => String(build.id) === String(previousValue))) {
+        select.value = previousValue;
+      } else {
+        select.value = configs[0]?.id || '';
+      }
     });
+  }
+
+  function populateSelects() {
+    const configs = allBuildsSorted();
+    populateBuildSelects();
 
     const gameOptions = fpsGames.map(game =>
       `<option value="${escapeHTML(game.id)}">${escapeHTML(game.name)}</option>`
@@ -588,6 +644,21 @@
       ['THIẾT LẬP', 'FPS'],
       levels.map((level, index) => [level, `${values[index]} FPS`])
     )}<p class="fps-disclaimer">FPS là số liệu ước tính tham khảo từ database gốc của PHUC PC theo thứ tự Low / Medium / High; hiệu năng thực tế có thể khác.</p>`;
+  });
+
+  // Re-render active views and refresh PC selectors when remote.js loads a newer
+  // complete published dataset. The selected price/search filters are preserved.
+  window.addEventListener('phuc:builds-updated', () => {
+    populateBuildSelects();
+    const parsed = routeFromHash();
+    if (parsed.route === 'category') {
+      renderCategory(parsed.category);
+    } else if (parsed.route === 'home') {
+      renderHomeSearch();
+    } else if (parsed.route === 'detail') {
+      currentBuild = getBuild(parsed.id);
+      if (currentBuild) renderDetail(currentBuild);
+    }
   });
 
   // Browser Back / Forward and direct links.
