@@ -66,15 +66,22 @@
     return null;
   }
 
-  function compareBuildsNewestFirst(aBuild, bBuild) {
-    // PC-card timestamps are independent from component-level sort_order.
+  function compareBuildsByPriceAscending(aBuild, bBuild) {
+    // Sort by the exact numeric complete-PC price used on the public card.
+    // Configurations with incomplete prices remain visible in "All" but go last.
+    const aPrice = shownPrice(aBuild);
+    const bPrice = shownPrice(bBuild);
+    if (aPrice == null && bPrice != null) return 1;
+    if (aPrice != null && bPrice == null) return -1;
+    if (aPrice != null && bPrice != null && aPrice !== bPrice) return aPrice - bPrice;
+
+    // Deterministic tie-break: newest publication/update first, then build order,
+    // then name and ID. This does not touch sort_order on individual components.
     const aTimestamp = buildTimestamp(aBuild);
     const bTimestamp = buildTimestamp(bBuild);
-    if (aTimestamp != null || bTimestamp != null) {
-      if (aTimestamp == null) return 1;
-      if (bTimestamp == null) return -1;
-      if (aTimestamp !== bTimestamp) return bTimestamp - aTimestamp;
-    }
+    if (aTimestamp == null && bTimestamp != null) return 1;
+    if (aTimestamp != null && bTimestamp == null) return -1;
+    if (aTimestamp != null && bTimestamp != null && aTimestamp !== bTimestamp) return bTimestamp - aTimestamp;
 
     const aOrder = Number(aBuild.sort_order);
     const bOrder = Number(bBuild.sort_order);
@@ -82,11 +89,14 @@
     const bHasOrder = bBuild.sort_order != null && Number.isFinite(bOrder);
     if (aHasOrder && bHasOrder && aOrder !== bOrder) return aOrder - bOrder;
     if (aHasOrder !== bHasOrder) return aHasOrder ? -1 : 1;
-    return 0;
+
+    const byName = normalizeSearch(aBuild.name).localeCompare(normalizeSearch(bBuild.name), 'vi');
+    if (byName) return byName;
+    return String(aBuild.id ?? '').localeCompare(String(bBuild.id ?? ''), 'en');
   }
 
   function allBuildsSorted() {
-    return [...PC_BUILDS].sort(compareBuildsNewestFirst);
+    return [...PC_BUILDS].sort(compareBuildsByPriceAscending);
   }
 
   function routeFromHash() {
@@ -240,21 +250,27 @@
   function matchesHardwareSearch(build, query, type = 'all') {
     const needle = normalizeSearch(query);
     if (!needle) return true;
+    const terms = needle.split(' ').filter(Boolean);
+    if (!terms.length) return true;
 
-    if (type === 'CPU' || type === 'MAIN' || type === 'VGA') {
-      const part = partOf(build, type);
-      if (part && normalizeSearch(getSearchablePartText(part)).includes(needle)) return true;
-      // X99 is an explicit category in the migrated source; include that category when searching X99 in MAIN mode.
-      if (type === 'MAIN' && needle.includes('x99') && build.category === 'x99') return true;
-      return false;
+    const matchesAllTerms = value => {
+      const normalized = normalizeSearch(value);
+      return terms.every(term => normalized.includes(term));
+    };
+
+    if (['MAIN', 'CPU', 'RAM', 'VGA'].includes(type)) {
+      const candidates = partsOf(build, type).map(getSearchablePartText);
+      // Some migrated X99 builds were categorized as X99 before a MAIN row existed.
+      if (type === 'MAIN' && build.category === 'x99') candidates.push('MAIN X99');
+      return candidates.some(matchesAllTerms);
     }
 
-    const wholeBuildText = normalizeSearch([
+    const wholeBuildText = [
       build.name,
       categoryLabels[build.category],
       ...(build.parts || []).flatMap(part => [part.type, part.displayName, part.fullName])
-    ].join(' '));
-    return wholeBuildText.includes(needle);
+    ].filter(Boolean).join(' ');
+    return matchesAllTerms(wholeBuildText);
   }
 
   function buildCardHTML(build) {
@@ -291,7 +307,7 @@
       return;
     }
 
-    const matches = PC_BUILDS.filter(build => matchesHardwareSearch(build, query, type)).sort(compareBuildsNewestFirst);
+    const matches = PC_BUILDS.filter(build => matchesHardwareSearch(build, query, type)).sort(compareBuildsByPriceAscending);
     panel.hidden = false;
     $('#homeSearchClear').hidden = false;
     $('#homeSearchCount').textContent = `${matches.length} cấu hình phù hợp`;
@@ -321,15 +337,15 @@
     if (!Number.isFinite(price)) return false;
     if (range === 'all') return true;
     if (range === 'under-1') return price < 1_000_000;
+    if (range === '10-plus') return price >= 10_000_000;
 
     const [min, max] = range.split('-').map(Number);
     if (!Number.isFinite(min) || !Number.isFinite(max)) return false;
 
     const lowerBound = min * 1_000_000;
     const upperBound = max * 1_000_000;
-    // The final existing category is labelled 9–10 million; include exactly 10m
-    // in that category instead of dropping the boundary value from every range.
-    return price >= lowerBound && (max === 10 ? price <= upperBound : price < upperBound);
+    // Existing adjacent ranges are [lower, upper); 10m belongs only to 10+.
+    return price >= lowerBound && price < upperBound;
   }
 
   function renderCategory(category) {
@@ -346,7 +362,7 @@
       const hasCompletePrice = build.totalPrice != null && Number.isFinite(Number(build.totalPrice));
       const matchesPrice = range === 'all' || (hasCompletePrice && isInPriceRange(Number(build.totalPrice), range));
       return build.category === currentCategory && matchesPrice && matchesHardwareSearch(build, query, type);
-    }).sort(compareBuildsNewestFirst);
+    }).sort(compareBuildsByPriceAscending);
 
     $('#buildCount').textContent = `${builds.length} / ${PC_BUILDS.filter(build => build.category === currentCategory).length} cấu hình`;
     $('#buildEmpty').hidden = builds.length > 0;
@@ -361,11 +377,17 @@
   $('#categorySearch').addEventListener('input', () => renderCategory(currentCategory));
   $('#categorySearchType').addEventListener('change', () => renderCategory(currentCategory));
   $('#clearCategorySearch').addEventListener('click', () => {
+    // Clear only the hardware search; retain the selected price range.
+    $('#categorySearch').value = '';
+    $('#categorySearchType').value = 'all';
+    renderCategory(currentCategory);
+    $('#categorySearch').focus();
+  });
+  $('#resetCategoryFilters').addEventListener('click', () => {
     $('#categorySearch').value = '';
     $('#categorySearchType').value = 'all';
     $('#priceFilter').value = 'all';
     renderCategory(currentCategory);
-    $('#categorySearch').focus();
   });
 
   $('#buildGrid').addEventListener('click', event => {
